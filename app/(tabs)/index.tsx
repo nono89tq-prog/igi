@@ -8,10 +8,21 @@ import { CountdownCard } from '../../components/CountdownCard';
 import { FloatingAddButton } from '../../components/FloatingAddButton';
 import { EmptyState } from '../../components/EmptyState';
 import { ThemedText } from '../../components/ThemedText';
+import { SearchBar } from '../../components/SearchBar';
+import { SortFilter } from '../../components/SortFilter';
 
 export default function HomeScreen() {
   const { colors, theme } = useTheme();
-  const { events } = useEvents();
+  const { 
+    filteredEvents, 
+    searchQuery, 
+    setSearchQuery,
+    sortOption,
+    setSortOption,
+    categoryFilter,
+    setCategoryFilter,
+    events,
+  } = useEvents();
   const router = useRouter();
 
   const handleEventPress = (eventId: string) => {
@@ -21,6 +32,9 @@ export default function HomeScreen() {
   const handleAddPress = () => {
     router.push('/(tabs)/add');
   };
+
+  const hasEvents = events.length > 0;
+  const hasResults = filteredEvents.length > 0;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -40,15 +54,48 @@ export default function HomeScreen() {
         </ThemedText>
       </MotiView>
 
-      {events.length === 0 ? (
+      {hasEvents && (
+        <>
+          <SearchBar
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+          />
+          <SortFilter
+            sortOption={sortOption}
+            onSortChange={setSortOption}
+            categoryFilter={categoryFilter}
+            onCategoryChange={setCategoryFilter}
+          />
+        </>
+      )}
+
+      {!hasEvents ? (
         <EmptyState />
+      ) : !hasResults ? (
+        <View style={styles.noResultsContainer}>
+          <MotiView
+            from={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ type: 'spring' }}
+          >
+            <ThemedText style={[styles.noResultsEmoji]}>
+              🔍
+            </ThemedText>
+            <ThemedText style={[styles.noResultsText, { color: colors.textSecondary }]}>
+              No events found
+            </ThemedText>
+            <ThemedText style={[styles.noResultsSubtext, { color: colors.textSecondary }]}>
+              Try a different search or filter
+            </ThemedText>
+          </MotiView>
+        </View>
       ) : (
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {events.map((event, index) => (
+          {filteredEvents.map((event, index) => (
             <CountdownCard
               key={event.id}
               event={event}
@@ -90,5 +137,26 @@ const styles = StyleSheet.create({
   },
   bottomSpace: {
     height: 100,
+  },
+  noResultsContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingBottom: 100,
+  },
+  noResultsEmoji: {
+    fontSize: 48,
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  noResultsText: {
+    fontSize: 18,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  noResultsSubtext: {
+    fontSize: 14,
+    textAlign: 'center',
+    marginTop: 4,
   },
 });

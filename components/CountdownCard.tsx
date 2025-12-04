@@ -4,6 +4,7 @@ import { MotiView } from 'moti';
 import { useTheme } from '../context/ThemeContext';
 import { Event } from '../context/EventsContext';
 import { calculateDaysLeft, formatShortDate, isEventPassed } from '../utils/dateUtils';
+import { getCategoryById, getCategoryColor } from '../utils/categories';
 import { ThemedText } from './ThemedText';
 
 interface CountdownCardProps {
@@ -16,12 +17,14 @@ export const CountdownCard: React.FC<CountdownCardProps> = ({ event, onPress, in
   const { colors } = useTheme();
   const daysLeft = calculateDaysLeft(event.date);
   const isPassed = isEventPassed(event.date);
+  const category = getCategoryById(event.category);
+  const eventColor = getCategoryColor(event.category, event.customColor);
 
   return (
     <MotiView
       from={{ opacity: 0, translateY: 30 }}
       animate={{ opacity: 1, translateY: 0 }}
-      transition={{ type: 'timing', duration: 400, delay: index * 100 }}
+      transition={{ type: 'timing', duration: 400, delay: index * 80 }}
     >
       <TouchableOpacity
         style={[
@@ -35,14 +38,16 @@ export const CountdownCard: React.FC<CountdownCardProps> = ({ event, onPress, in
         onPress={onPress}
         activeOpacity={0.8}
       >
+        <View style={[styles.categoryStripe, { backgroundColor: eventColor }]} />
+        
         <View style={styles.cardContent}>
           <View style={styles.leftSection}>
             {event.image ? (
               <Image source={{ uri: event.image }} style={styles.eventImage} />
             ) : (
-              <View style={[styles.imagePlaceholder, { backgroundColor: colors.primary }]}>
+              <View style={[styles.imagePlaceholder, { backgroundColor: eventColor }]}>
                 <ThemedText style={styles.placeholderEmoji}>
-                  {isPassed ? '✓' : '🎯'}
+                  {isPassed ? '✓' : category.emoji}
                 </ThemedText>
               </View>
             )}
@@ -52,15 +57,25 @@ export const CountdownCard: React.FC<CountdownCardProps> = ({ event, onPress, in
             <ThemedText style={[styles.eventTitle, { color: colors.text }]} numberOfLines={1}>
               {event.title}
             </ThemedText>
-            <ThemedText style={[styles.eventDate, { color: colors.textSecondary }]}>
-              {formatShortDate(event.date)}
-            </ThemedText>
+            <View style={styles.metaRow}>
+              <ThemedText style={[styles.eventDate, { color: colors.textSecondary }]}>
+                {formatShortDate(event.date)}
+              </ThemedText>
+              {event.recurrence !== 'none' && (
+                <View style={[styles.recurrenceBadge, { backgroundColor: colors.border }]}>
+                  <ThemedText style={[styles.recurrenceText, { color: colors.textSecondary }]}>
+                    {event.recurrence === 'yearly' ? '🔄 Yearly' : 
+                     event.recurrence === 'monthly' ? '🔄 Monthly' : '🔄 Weekly'}
+                  </ThemedText>
+                </View>
+              )}
+            </View>
           </View>
           
           <View style={styles.rightSection}>
             <View style={[
               styles.daysContainer,
-              { backgroundColor: isPassed ? colors.textSecondary : colors.primary }
+              { backgroundColor: isPassed ? colors.textSecondary : eventColor }
             ]}>
               <ThemedText style={[styles.daysNumber, { color: isPassed ? '#fff' : '#000' }]}>
                 {isPassed ? '0' : daysLeft}
@@ -86,11 +101,22 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 12,
     elevation: 4,
+    overflow: 'hidden',
+  },
+  categoryStripe: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 4,
+    borderTopLeftRadius: 20,
+    borderBottomLeftRadius: 20,
   },
   cardContent: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
+    paddingLeft: 20,
   },
   leftSection: {
     marginRight: 14,
@@ -119,8 +145,22 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginBottom: 4,
   },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
   eventDate: {
     fontSize: 14,
+  },
+  recurrenceBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  recurrenceText: {
+    fontSize: 11,
   },
   rightSection: {
     marginLeft: 12,

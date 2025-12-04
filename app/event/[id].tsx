@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import {
   StyleSheet,
   View,
@@ -15,9 +15,11 @@ import ViewShot from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { useTheme } from '../../context/ThemeContext';
 import { useEvents } from '../../context/EventsContext';
-import { calculateDaysLeft, formatDate, isEventPassed } from '../../utils/dateUtils';
+import { calculateDaysLeft, formatDate, isEventPassed, calculateTimeLeft } from '../../utils/dateUtils';
+import { getCategoryById, getCategoryColor } from '../../utils/categories';
 import { ThemedText } from '../../components/ThemedText';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { Confetti } from '../../components/Confetti';
 
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,8 +28,31 @@ export default function EventDetailScreen() {
   const router = useRouter();
   const viewShotRef = useRef<ViewShot>(null);
   const [sharing, setSharing] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const [timeLeft, setTimeLeft] = useState({ hours: 0, minutes: 0, seconds: 0 });
 
   const event = getEvent(id);
+
+  useEffect(() => {
+    if (!event) return;
+
+    const isPassed = isEventPassed(event.date);
+    const daysLeft = calculateDaysLeft(event.date);
+    
+    if (isPassed || daysLeft === 0) {
+      setShowConfetti(true);
+    }
+
+    const updateTime = () => {
+      if (event) {
+        setTimeLeft(calculateTimeLeft(event.date));
+      }
+    };
+
+    updateTime();
+    const interval = setInterval(updateTime, 1000);
+    return () => clearInterval(interval);
+  }, [event]);
 
   if (!event) {
     return (
@@ -39,6 +64,8 @@ export default function EventDetailScreen() {
 
   const daysLeft = calculateDaysLeft(event.date);
   const isPassed = isEventPassed(event.date);
+  const category = getCategoryById(event.category);
+  const eventColor = getCategoryColor(event.category, event.customColor);
 
   const handleShare = async () => {
     setSharing(true);
@@ -87,6 +114,8 @@ export default function EventDetailScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <Confetti active={showConfetti} />
+      
       <ViewShot ref={viewShotRef} style={styles.shareableContent}>
         <LinearGradient
           colors={gradientColors as [string, string, ...string[]]}
@@ -98,7 +127,7 @@ export default function EventDetailScreen() {
             transition={{ type: 'spring', damping: 15 }}
             style={styles.content}
           >
-            {event.image && (
+            {event.image ? (
               <MotiView
                 from={{ opacity: 0, translateY: -20 }}
                 animate={{ opacity: 1, translateY: 0 }}
@@ -106,6 +135,17 @@ export default function EventDetailScreen() {
                 style={styles.imageContainer}
               >
                 <Image source={{ uri: event.image }} style={styles.eventImage} />
+              </MotiView>
+            ) : (
+              <MotiView
+                from={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ type: 'spring', damping: 12 }}
+                style={[styles.emojiContainer, { backgroundColor: eventColor }]}
+              >
+                <ThemedText style={styles.categoryEmoji}>
+                  {isPassed ? '🎉' : category.emoji}
+                </ThemedText>
               </MotiView>
             )}
 
@@ -117,6 +157,25 @@ export default function EventDetailScreen() {
               <ThemedText style={[styles.eventTitle, { color: colors.text }]}>
                 {event.title}
               </ThemedText>
+            </MotiView>
+
+            <MotiView
+              from={{ opacity: 0, translateY: 20 }}
+              animate={{ opacity: 1, translateY: 0 }}
+              transition={{ type: 'timing', duration: 500, delay: 150 }}
+              style={styles.categoryBadge}
+            >
+              <View style={[styles.categoryTag, { backgroundColor: eventColor + '30' }]}>
+                <ThemedText style={styles.categoryTagEmoji}>{category.emoji}</ThemedText>
+                <ThemedText style={[styles.categoryTagText, { color: eventColor }]}>
+                  {category.name}
+                </ThemedText>
+                {event.recurrence !== 'none' && (
+                  <ThemedText style={[styles.recurrenceTag, { color: colors.textSecondary }]}>
+                    {' • '}{event.recurrence}
+                  </ThemedText>
+                )}
+              </View>
             </MotiView>
 
             <MotiView
@@ -135,7 +194,7 @@ export default function EventDetailScreen() {
               transition={{ type: 'spring', damping: 12, delay: 300 }}
               style={[
                 styles.countdownContainer,
-                { backgroundColor: isPassed ? colors.textSecondary : colors.primary }
+                { backgroundColor: isPassed ? colors.textSecondary : eventColor }
               ]}
             >
               <MotiText
@@ -150,6 +209,44 @@ export default function EventDetailScreen() {
                 {isPassed ? 'Event Complete!' : daysLeft === 1 ? 'Day Left' : 'Days Left'}
               </ThemedText>
             </MotiView>
+
+            {!isPassed && daysLeft <= 1 && (
+              <MotiView
+                from={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ type: 'timing', duration: 500, delay: 400 }}
+                style={styles.timeContainer}
+              >
+                <View style={styles.timeRow}>
+                  <View style={[styles.timeBox, { backgroundColor: colors.card }]}>
+                    <ThemedText style={[styles.timeValue, { color: colors.text }]}>
+                      {String(timeLeft.hours).padStart(2, '0')}
+                    </ThemedText>
+                    <ThemedText style={[styles.timeLabel, { color: colors.textSecondary }]}>
+                      hrs
+                    </ThemedText>
+                  </View>
+                  <ThemedText style={[styles.timeSeparator, { color: eventColor }]}>:</ThemedText>
+                  <View style={[styles.timeBox, { backgroundColor: colors.card }]}>
+                    <ThemedText style={[styles.timeValue, { color: colors.text }]}>
+                      {String(timeLeft.minutes).padStart(2, '0')}
+                    </ThemedText>
+                    <ThemedText style={[styles.timeLabel, { color: colors.textSecondary }]}>
+                      min
+                    </ThemedText>
+                  </View>
+                  <ThemedText style={[styles.timeSeparator, { color: eventColor }]}>:</ThemedText>
+                  <View style={[styles.timeBox, { backgroundColor: colors.card }]}>
+                    <ThemedText style={[styles.timeValue, { color: colors.text }]}>
+                      {String(timeLeft.seconds).padStart(2, '0')}
+                    </ThemedText>
+                    <ThemedText style={[styles.timeLabel, { color: colors.textSecondary }]}>
+                      sec
+                    </ThemedText>
+                  </View>
+                </View>
+              </MotiView>
+            )}
 
             <MotiView
               from={{ opacity: 0 }}
@@ -189,7 +286,7 @@ export default function EventDetailScreen() {
           title={sharing ? 'Sharing...' : 'Share Countdown'}
           onPress={handleShare}
           loading={sharing}
-          style={styles.shareButton}
+          style={[styles.shareButton, { backgroundColor: eventColor }]}
         />
       </MotiView>
     </View>
@@ -226,16 +323,49 @@ const styles = StyleSheet.create({
     height: 120,
     borderRadius: 30,
   },
+  emojiContainer: {
+    width: 100,
+    height: 100,
+    borderRadius: 30,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  categoryEmoji: {
+    fontSize: 48,
+  },
   eventTitle: {
     fontSize: 28,
     fontWeight: '700',
     textAlign: 'center',
     marginBottom: 8,
   },
+  categoryBadge: {
+    marginBottom: 8,
+  },
+  categoryTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  categoryTagEmoji: {
+    fontSize: 14,
+    marginRight: 6,
+  },
+  categoryTagText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  recurrenceTag: {
+    fontSize: 12,
+    textTransform: 'capitalize',
+  },
   eventDate: {
     fontSize: 16,
     textAlign: 'center',
-    marginBottom: 40,
+    marginBottom: 32,
   },
   countdownContainer: {
     borderRadius: 32,
@@ -260,8 +390,36 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 2,
   },
+  timeContainer: {
+    marginTop: 24,
+  },
+  timeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  timeBox: {
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 16,
+    minWidth: 60,
+  },
+  timeValue: {
+    fontSize: 24,
+    fontWeight: '700',
+  },
+  timeLabel: {
+    fontSize: 11,
+    fontWeight: '500',
+    textTransform: 'uppercase',
+  },
+  timeSeparator: {
+    fontSize: 28,
+    fontWeight: '700',
+  },
   appBranding: {
-    marginTop: 40,
+    marginTop: 32,
   },
   brandingText: {
     fontSize: 13,

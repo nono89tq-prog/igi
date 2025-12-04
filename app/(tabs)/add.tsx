@@ -16,7 +16,8 @@ import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useTheme } from '../../context/ThemeContext';
-import { useEvents } from '../../context/EventsContext';
+import { useEvents, RecurrenceType, ReminderType } from '../../context/EventsContext';
+import { CATEGORIES, CUSTOM_COLORS, RECURRENCE_OPTIONS, REMINDER_OPTIONS } from '../../utils/categories';
 import { ThemedText } from '../../components/ThemedText';
 import { PrimaryButton } from '../../components/PrimaryButton';
 
@@ -30,6 +31,11 @@ export default function AddEventScreen() {
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [image, setImage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [category, setCategory] = useState('other');
+  const [customColor, setCustomColor] = useState<string | undefined>(undefined);
+  const [showColorPicker, setShowColorPicker] = useState(false);
+  const [recurrence, setRecurrence] = useState<RecurrenceType>('none');
+  const [reminder, setReminder] = useState<ReminderType>('none');
 
   const handlePickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -70,11 +76,19 @@ export default function AddEventScreen() {
         title: title.trim(),
         date: date.toISOString(),
         image: image || undefined,
+        category,
+        customColor,
+        recurrence,
+        reminder,
       });
 
       setTitle('');
       setDate(new Date());
       setImage(null);
+      setCategory('other');
+      setCustomColor(undefined);
+      setRecurrence('none');
+      setReminder('none');
       
       router.push('/(tabs)/');
     } catch (error) {
@@ -83,6 +97,9 @@ export default function AddEventScreen() {
       setLoading(false);
     }
   };
+
+  const selectedCategory = CATEGORIES.find(c => c.id === category);
+  const displayColor = customColor || selectedCategory?.color || colors.primary;
 
   return (
     <KeyboardAvoidingView 
@@ -136,7 +153,102 @@ export default function AddEventScreen() {
         <MotiView
           from={{ opacity: 0, translateY: 20 }}
           animate={{ opacity: 1, translateY: 0 }}
+          transition={{ type: 'timing', duration: 400, delay: 150 }}
+        >
+          <ThemedText style={[styles.label, { color: colors.text }]}>
+            Category
+          </ThemedText>
+          <ScrollView 
+            horizontal 
+            showsHorizontalScrollIndicator={false}
+            style={styles.categoryScroll}
+          >
+            {CATEGORIES.map((cat) => (
+              <TouchableOpacity
+                key={cat.id}
+                style={[
+                  styles.categoryChip,
+                  {
+                    backgroundColor: category === cat.id ? cat.color : colors.card,
+                    borderColor: category === cat.id ? cat.color : colors.border,
+                  }
+                ]}
+                onPress={() => {
+                  setCategory(cat.id);
+                  setCustomColor(undefined);
+                }}
+              >
+                <ThemedText style={styles.categoryEmoji}>{cat.emoji}</ThemedText>
+                <ThemedText style={[
+                  styles.categoryName,
+                  { color: category === cat.id ? '#000' : colors.text }
+                ]}>
+                  {cat.name}
+                </ThemedText>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </MotiView>
+
+        <MotiView
+          from={{ opacity: 0, translateY: 20 }}
+          animate={{ opacity: 1, translateY: 0 }}
           transition={{ type: 'timing', duration: 400, delay: 200 }}
+        >
+          <View style={styles.colorHeader}>
+            <ThemedText style={[styles.label, { color: colors.text, marginTop: 0 }]}>
+              Custom Color
+            </ThemedText>
+            <TouchableOpacity onPress={() => setShowColorPicker(!showColorPicker)}>
+              <View style={styles.colorPreviewRow}>
+                <View style={[styles.colorPreview, { backgroundColor: displayColor }]} />
+                <Feather 
+                  name={showColorPicker ? 'chevron-up' : 'chevron-down'} 
+                  size={18} 
+                  color={colors.textSecondary} 
+                />
+              </View>
+            </TouchableOpacity>
+          </View>
+          
+          {showColorPicker && (
+            <MotiView
+              from={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              transition={{ type: 'timing', duration: 200 }}
+              style={styles.colorGrid}
+            >
+              {CUSTOM_COLORS.map((color) => (
+                <TouchableOpacity
+                  key={color}
+                  style={[
+                    styles.colorOption,
+                    { backgroundColor: color },
+                    customColor === color && styles.colorOptionSelected,
+                  ]}
+                  onPress={() => setCustomColor(color)}
+                >
+                  {customColor === color && (
+                    <Feather name="check" size={16} color="#fff" />
+                  )}
+                </TouchableOpacity>
+              ))}
+              {customColor && (
+                <TouchableOpacity
+                  style={[styles.colorOption, { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1 }]}
+                  onPress={() => setCustomColor(undefined)}
+                >
+                  <Feather name="x" size={16} color={colors.text} />
+                </TouchableOpacity>
+              )}
+            </MotiView>
+          )}
+        </MotiView>
+
+        <MotiView
+          from={{ opacity: 0, translateY: 20 }}
+          animate={{ opacity: 1, translateY: 0 }}
+          transition={{ type: 'timing', duration: 400, delay: 250 }}
         >
           <ThemedText style={[styles.label, { color: colors.text }]}>
             Event Date
@@ -151,7 +263,7 @@ export default function AddEventScreen() {
             ]}
             onPress={() => setShowDatePicker(true)}
           >
-            <Feather name="calendar" size={20} color={colors.primary} />
+            <Feather name="calendar" size={20} color={displayColor} />
             <ThemedText style={[styles.dateText, { color: colors.text }]}>
               {date.toLocaleDateString('en-US', {
                 weekday: 'long',
@@ -180,6 +292,70 @@ export default function AddEventScreen() {
           transition={{ type: 'timing', duration: 400, delay: 300 }}
         >
           <ThemedText style={[styles.label, { color: colors.text }]}>
+            Repeat
+          </ThemedText>
+          <View style={styles.optionsRow}>
+            {RECURRENCE_OPTIONS.map((option) => (
+              <TouchableOpacity
+                key={option.id}
+                style={[
+                  styles.optionChip,
+                  {
+                    backgroundColor: recurrence === option.id ? displayColor : colors.card,
+                    borderColor: recurrence === option.id ? displayColor : colors.border,
+                  }
+                ]}
+                onPress={() => setRecurrence(option.id as RecurrenceType)}
+              >
+                <ThemedText style={[
+                  styles.optionText,
+                  { color: recurrence === option.id ? '#000' : colors.text }
+                ]}>
+                  {option.label}
+                </ThemedText>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </MotiView>
+
+        <MotiView
+          from={{ opacity: 0, translateY: 20 }}
+          animate={{ opacity: 1, translateY: 0 }}
+          transition={{ type: 'timing', duration: 400, delay: 350 }}
+        >
+          <ThemedText style={[styles.label, { color: colors.text }]}>
+            Reminder
+          </ThemedText>
+          <View style={styles.optionsRow}>
+            {REMINDER_OPTIONS.map((option) => (
+              <TouchableOpacity
+                key={option.id}
+                style={[
+                  styles.optionChip,
+                  {
+                    backgroundColor: reminder === option.id ? displayColor : colors.card,
+                    borderColor: reminder === option.id ? displayColor : colors.border,
+                  }
+                ]}
+                onPress={() => setReminder(option.id as ReminderType)}
+              >
+                <ThemedText style={[
+                  styles.optionText,
+                  { color: reminder === option.id ? '#000' : colors.text }
+                ]}>
+                  {option.label}
+                </ThemedText>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </MotiView>
+
+        <MotiView
+          from={{ opacity: 0, translateY: 20 }}
+          animate={{ opacity: 1, translateY: 0 }}
+          transition={{ type: 'timing', duration: 400, delay: 400 }}
+        >
+          <ThemedText style={[styles.label, { color: colors.text }]}>
             Event Photo (Optional)
           </ThemedText>
           <TouchableOpacity
@@ -196,7 +372,7 @@ export default function AddEventScreen() {
               <View style={styles.imagePreviewContainer}>
                 <Image source={{ uri: image }} style={styles.imagePreview} />
                 <TouchableOpacity
-                  style={[styles.removeImageButton, { backgroundColor: colors.primary }]}
+                  style={[styles.removeImageButton, { backgroundColor: displayColor }]}
                   onPress={() => setImage(null)}
                 >
                   <Feather name="x" size={16} color="#000" />
@@ -216,7 +392,7 @@ export default function AddEventScreen() {
         <MotiView
           from={{ opacity: 0, translateY: 20 }}
           animate={{ opacity: 1, translateY: 0 }}
-          transition={{ type: 'timing', duration: 400, delay: 400 }}
+          transition={{ type: 'timing', duration: 400, delay: 450 }}
           style={styles.buttonContainer}
         >
           <PrimaryButton
@@ -244,7 +420,7 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingTop: 60,
-    paddingBottom: 32,
+    paddingBottom: 24,
   },
   title: {
     fontSize: 28,
@@ -267,6 +443,61 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     fontSize: 16,
   },
+  categoryScroll: {
+    marginHorizontal: -24,
+    paddingHorizontal: 24,
+  },
+  categoryChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    marginRight: 10,
+  },
+  categoryEmoji: {
+    fontSize: 18,
+    marginRight: 6,
+  },
+  categoryName: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  colorHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 20,
+    marginBottom: 10,
+  },
+  colorPreviewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  colorPreview: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+  },
+  colorGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    paddingVertical: 8,
+  },
+  colorOption: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  colorOptionSelected: {
+    borderWidth: 3,
+    borderColor: '#fff',
+  },
   dateButton: {
     borderRadius: 16,
     borderWidth: 1,
@@ -278,6 +509,21 @@ const styles = StyleSheet.create({
   dateText: {
     fontSize: 16,
     marginLeft: 12,
+  },
+  optionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  optionChip: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  optionText: {
+    fontSize: 14,
+    fontWeight: '500',
   },
   imageButton: {
     borderRadius: 16,
@@ -313,6 +559,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   buttonContainer: {
-    marginTop: 40,
+    marginTop: 32,
   },
 });
