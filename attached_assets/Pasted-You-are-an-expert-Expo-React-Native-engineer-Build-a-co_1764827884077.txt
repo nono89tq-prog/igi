@@ -1,0 +1,91 @@
+You are an expert Expo + React Native engineer.
+Build a complete mobile app called **"Aesthetic Countdown"**.
+
+# 🧱 Tech Stack
+- Expo (latest)
+- React Native
+- React Navigation (bottom tabs + stack)
+- React Native Reanimated + Moti (for smooth animations)
+- AsyncStorage for local storage
+- Expo ImagePicker (optional event image)
+- expo-view-shot for sharing countdown screen
+- Inter / Poppins fonts for modern UI
+
+# 🎯 APP IDEA
+A minimal, aesthetic **Countdown App** for events like birthdays, exams, trips, goals, etc.  
+Users can add events and see an animated countdown.  
+People share countdown screenshots → helps make app viral.
+
+# 📱 MAIN SCREENS
+1️⃣ **Home Screen**
+- Display list of countdowns in beautiful rounded cards.
+- Each card shows:
+  • Event title  
+  • Event date  
+  • Days left (big bold number)  
+  • Optional event image  
+- Floating add button (➕) at bottom right.
+- Smooth fade-in animation for cards.
+
+2️⃣ **Add Event Screen**
+Inputs:
+- Event title (text)
+- Event date (date picker)
+- Optional photo (use Expo ImagePicker)
+- Save button with success animation.
+
+3️⃣ **Event Details Screen**
+- Fullscreen animated countdown:
+  • Large number showing days left  
+  • Smooth number transition animation  
+- Event title + date displayed cleanly
+- "Share Countdown" button using expo-view-shot
+- Background subtle gradient or minimal light theme
+
+4️⃣ **Settings Screen**
+- Toggle: Light / Dark mode
+- App version + about section
+
+5️⃣ **Bottom Tabs**
+- Home  
+- Add  
+- Settings  
+Use Feather icons & minimal UI.
+
+# 🎨 UI STYLE
+- Clean, white, soft grey minimal style
+- Larger spacing between components
+- Rounded cards: 16–20 radius
+- Drop shadow for depth
+- Typography:
+  - Title: 18–20px semibold
+  - Days Left: 36–48px bold
+- Animated transitions:
+  - Opening event details
+  - Adding a new event
+  - Countdown number updates
+
+# 🧠 CORE LOGIC
+- Save events in AsyncStorage
+- Sort events by nearest date
+- Calculate days left:
+    days = difference between today and event date
+- Auto update countdown every render
+- If date passed → show "Event Finished" style
+
+# 📤 SHARE FEATURE (REQUIRED)
+Use expo-view-shot to capture the countdown screen and allow sharing via standard share sheet.
+
+This makes the app go viral because users post countdown screenshots.
+
+# ✔️ IMPLEMENTATION REQUIREMENTS
+- Write complete working code for entire app
+- Add all screens + navigation
+- Include animations (Moti or Reanimated)
+- Use functional components + hooks
+- Use clean, reusable UI components
+- Ensure the app runs instantly with “expo start”
+- No file structure included in response
+- Include ALL code in one full response so I can copy it directly
+
+Start building now.
