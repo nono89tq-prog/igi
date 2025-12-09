@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, View, Switch, TouchableOpacity } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MotiView } from 'moti';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
@@ -7,6 +8,7 @@ import { ThemedText } from '../../components/ThemedText';
 
 export default function SettingsScreen() {
   const { colors, theme, toggleTheme } = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -14,7 +16,7 @@ export default function SettingsScreen() {
         from={{ opacity: 0, translateY: -20 }}
         animate={{ opacity: 1, translateY: 0 }}
         transition={{ type: 'timing', duration: 400 }}
-        style={styles.header}
+        style={[styles.header, { paddingTop: insets.top + 20 }]}
       >
         <ThemedText style={[styles.title, { color: colors.text }]}>
           Settings
@@ -30,10 +32,10 @@ export default function SettingsScreen() {
           <View style={styles.settingRow}>
             <View style={styles.settingLeft}>
               <View style={[styles.iconContainer, { backgroundColor: colors.primary + '20' }]}>
-                <Feather 
-                  name={theme === 'dark' ? 'moon' : 'sun'} 
-                  size={20} 
-                  color={colors.primary} 
+                <Feather
+                  name={theme === 'dark' ? 'moon' : 'sun'}
+                  size={20}
+                  color={colors.primary}
                 />
               </View>
               <View style={styles.settingTextContainer}>

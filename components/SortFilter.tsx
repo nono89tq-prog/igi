@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, View, TouchableOpacity, ScrollView, Modal } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { MotiView } from 'moti';
 import { useTheme } from '../context/ThemeContext';
 import { SortOption } from '../context/EventsContext';
 import { CATEGORIES } from '../utils/categories';
@@ -32,20 +31,15 @@ export const SortFilter: React.FC<SortFilterProps> = ({
   const [showSortModal, setShowSortModal] = useState(false);
 
   const currentSort = SORT_OPTIONS.find(s => s.value === sortOption);
-  const currentCategory = categoryFilter 
-    ? CATEGORIES.find(c => c.id === categoryFilter) 
+  const currentCategory = categoryFilter
+    ? CATEGORIES.find(c => c.id === categoryFilter)
     : null;
 
   return (
     <>
-      <MotiView
-        from={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ type: 'timing', duration: 300 }}
-        style={styles.container}
-      >
-        <ScrollView 
-          horizontal 
+      <View style={styles.container}>
+        <ScrollView
+          horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
         >
@@ -67,7 +61,7 @@ export const SortFilter: React.FC<SortFilterProps> = ({
             style={[
               styles.categoryChip,
               !categoryFilter && styles.categoryChipActive,
-              { 
+              {
                 backgroundColor: !categoryFilter ? colors.primary : colors.card,
                 borderColor: !categoryFilter ? colors.primary : colors.border,
               }
@@ -88,7 +82,7 @@ export const SortFilter: React.FC<SortFilterProps> = ({
               style={[
                 styles.categoryChip,
                 categoryFilter === category.id && styles.categoryChipActive,
-                { 
+                {
                   backgroundColor: categoryFilter === category.id ? category.color : colors.card,
                   borderColor: categoryFilter === category.id ? category.color : colors.border,
                 }
@@ -105,7 +99,7 @@ export const SortFilter: React.FC<SortFilterProps> = ({
             </TouchableOpacity>
           ))}
         </ScrollView>
-      </MotiView>
+      </View>
 
       <Modal
         visible={showSortModal}
@@ -113,9 +107,9 @@ export const SortFilter: React.FC<SortFilterProps> = ({
         animationType="fade"
         onRequestClose={() => setShowSortModal(false)}
       >
-        <TouchableOpacity 
-          style={styles.modalOverlay} 
-          activeOpacity={1} 
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
           onPress={() => setShowSortModal(false)}
         >
           <View style={[styles.modalContent, { backgroundColor: colors.card }]}>

@@ -1,29 +1,72 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
-import { MotiView } from 'moti';
+import { StyleSheet, View, TouchableOpacity } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { ThemedText } from './ThemedText';
 
-export const EmptyState: React.FC = () => {
+interface EmptyStateProps {
+  type?: 'home' | 'search' | 'calendar';
+  onAddPress?: () => void;
+}
+
+export const EmptyState: React.FC<EmptyStateProps> = ({ type = 'home', onAddPress }) => {
   const { colors } = useTheme();
 
+  const getContent = () => {
+    switch (type) {
+      case 'search':
+        return {
+          emoji: '🔍',
+          title: 'No results found',
+          subtitle: 'Try a different search term or filter',
+          showButton: false,
+        };
+      case 'calendar':
+        return {
+          emoji: '📅',
+          title: 'No events today',
+          subtitle: 'Select another date or create a new event',
+          showButton: false,
+        };
+      default:
+        return {
+          emoji: '🎯',
+          title: 'Start Your Countdown',
+          subtitle: 'Create your first event and never miss an important moment',
+          showButton: true,
+        };
+    }
+  };
+
+  const content = getContent();
+
   return (
-    <MotiView
-      from={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ type: 'timing', duration: 500 }}
-      style={styles.container}
-    >
-      <View style={[styles.iconContainer, { backgroundColor: colors.primary + '20' }]}>
-        <ThemedText style={styles.icon}>📅</ThemedText>
+    <View style={styles.container}>
+      {/* Simple icon container */}
+      <View style={[styles.iconContainer, { backgroundColor: colors.card }]}>
+        <ThemedText style={styles.emoji}>{content.emoji}</ThemedText>
       </View>
+
+      {/* Text content */}
       <ThemedText style={[styles.title, { color: colors.text }]}>
-        No events yet
+        {content.title}
       </ThemedText>
       <ThemedText style={[styles.subtitle, { color: colors.textSecondary }]}>
-        Tap the + button to add your first countdown
+        {content.subtitle}
       </ThemedText>
-    </MotiView>
+
+      {/* CTA Button */}
+      {content.showButton && onAddPress && (
+        <TouchableOpacity
+          style={[styles.ctaButton, { backgroundColor: colors.primary }]}
+          onPress={onAddPress}
+          activeOpacity={0.85}
+        >
+          <Feather name="plus" size={20} color="#000" />
+          <ThemedText style={styles.ctaText}>Add Event</ThemedText>
+        </TouchableOpacity>
+      )}
+    </View>
   );
 };
 
@@ -36,15 +79,15 @@ const styles = StyleSheet.create({
     paddingBottom: 100,
   },
   iconContainer: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+    width: 80,
+    height: 80,
+    borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 24,
   },
-  icon: {
-    fontSize: 48,
+  emoji: {
+    fontSize: 36,
   },
   title: {
     fontSize: 22,
@@ -53,8 +96,23 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   subtitle: {
-    fontSize: 16,
+    fontSize: 15,
     textAlign: 'center',
-    lineHeight: 24,
+    lineHeight: 22,
+    maxWidth: 280,
+    marginBottom: 24,
+  },
+  ctaButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+    borderRadius: 25,
+  },
+  ctaText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#000',
   },
 });

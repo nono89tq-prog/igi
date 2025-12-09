@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { MotiView } from 'moti';
+import * as Haptics from 'expo-haptics';
 import { useTheme } from '../context/ThemeContext';
 import { ThemedText } from './ThemedText';
 
@@ -21,30 +21,29 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 }) => {
   const { colors } = useTheme();
 
+  const handlePress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    onPress();
+  };
+
   return (
-    <MotiView
-      from={{ scale: 0.95 }}
-      animate={{ scale: 1 }}
-      transition={{ type: 'spring', damping: 15 }}
+    <TouchableOpacity
+      style={[
+        styles.button,
+        { backgroundColor: colors.primary },
+        disabled && styles.disabled,
+        style,
+      ]}
+      onPress={handlePress}
+      disabled={disabled || loading}
+      activeOpacity={0.8}
     >
-      <TouchableOpacity
-        style={[
-          styles.button,
-          { backgroundColor: colors.primary },
-          disabled && styles.disabled,
-          style,
-        ]}
-        onPress={onPress}
-        disabled={disabled || loading}
-        activeOpacity={0.8}
-      >
-        {loading ? (
-          <ActivityIndicator color="#000" />
-        ) : (
-          <ThemedText style={styles.buttonText}>{title}</ThemedText>
-        )}
-      </TouchableOpacity>
-    </MotiView>
+      {loading ? (
+        <ActivityIndicator color="#000" />
+      ) : (
+        <ThemedText style={styles.buttonText}>{title}</ThemedText>
+      )}
+    </TouchableOpacity>
   );
 };
 

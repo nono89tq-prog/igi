@@ -10,27 +10,27 @@ interface ThemeContextType {
 }
 
 const lightColors = {
-  background: '#FAFAFA',
+  background: '#FFFDF7', // Soft cream background
   card: '#FFFFFF',
-  text: '#1A1A1A',
-  textSecondary: '#6B7280',
-  primary: '#C4F042',
-  primaryDark: '#A8D435',
-  border: '#E5E7EB',
-  shadow: '#000000',
-  accent: '#10B981',
+  text: '#2C2C2C',
+  textSecondary: '#858585',
+  primary: '#FFD166', // Soft warm yellow
+  primaryDark: '#FFC040',
+  border: '#F2F0E9',
+  shadow: '#E5E0D0',
+  accent: '#FFD166',
 };
 
 const darkColors = {
-  background: '#0F0F0F',
-  card: '#1A1A1A',
+  background: '#000000', // True Black
+  card: '#121212', // Deep Dark Gray
   text: '#FFFFFF',
-  textSecondary: '#9CA3AF',
-  primary: '#C4F042',
-  primaryDark: '#A8D435',
-  border: '#2D2D2D',
+  textSecondary: '#A1A1A6',
+  primary: '#FFD166', // Keep yellow accent
+  primaryDark: '#FFC040',
+  border: '#2A2A2A',
   shadow: '#000000',
-  accent: '#10B981',
+  accent: '#FFD166',
 };
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
